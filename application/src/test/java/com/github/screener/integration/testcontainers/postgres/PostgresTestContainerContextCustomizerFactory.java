@@ -7,7 +7,7 @@ import org.springframework.test.context.ContextConfigurationAttributes;
 import org.springframework.test.context.ContextCustomizer;
 import org.springframework.test.context.ContextCustomizerFactory;
 import org.springframework.test.context.MergedContextConfiguration;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.containers.wait.strategy.HostPortWaitStrategy;
 import org.testcontainers.utility.DockerImageName;
 
@@ -36,7 +36,7 @@ public class PostgresTestContainerContextCustomizerFactory implements ContextCus
     }
 
     private static class PostgresTestContainerContextCustomizer implements ContextCustomizer {
-        private static final Map<String, PostgreSQLContainer<?>> POSTGRE_SQL_CONTAINER_MAP = new HashMap<>();
+        private static final Map<String, PostgreSQLContainer> POSTGRE_SQL_CONTAINER_MAP = new HashMap<>();
         private final PostgresTestContainer postgresTestContainer;
 
         public PostgresTestContainerContextCustomizer(PostgresTestContainer postgresTestContainer) {
@@ -64,7 +64,7 @@ public class PostgresTestContainerContextCustomizerFactory implements ContextCus
             POSTGRE_SQL_CONTAINER_MAP.computeIfAbsent(postgresTestContainer.version(), version -> {
                 final DockerImageName postgresImageName = DockerImageName.parse(POSTGRES_DEFAULT_IMAGE)
                         .withTag(version).asCompatibleSubstituteFor("postgres");
-                var postgresContainer = new PostgreSQLContainer<>(postgresImageName)
+                var postgresContainer = new PostgreSQLContainer(postgresImageName)
                         .waitingFor(new HostPortWaitStrategy())
                         .withReuse(true);
                 postgresContainer.start();
@@ -80,7 +80,7 @@ public class PostgresTestContainerContextCustomizerFactory implements ContextCus
             });
         }
 
-        private Connection createConnection(PostgreSQLContainer<?> postgreSQLContainer) throws SQLException {
+        private Connection createConnection(PostgreSQLContainer postgreSQLContainer) throws SQLException {
             return DriverManager.getConnection(postgreSQLContainer.getJdbcUrl(),
                     postgreSQLContainer.getUsername(),
                     postgreSQLContainer.getPassword());
