@@ -24,3 +24,9 @@ hs_err_pid*
 replay_pid*
 /.gradle/
 /.idea/
+
+# Gradle build output
+build/
+
+# macOS
+.DS_Store
