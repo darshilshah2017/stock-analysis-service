@@ -10,7 +10,7 @@ version = scmVersion.version
 
 ext {
     SPRING_BOOT_VERSION = '4.0.3'
-    POSTGRESQL_VERSION = '42.7.8'
+    POSTGRESQL_VERSION = '42.7.13'
     OPEN_API_VERSION = '3.0.3'
     JAKARTA_VALIDATION_API_VERSION = '3.0.2'
 }
