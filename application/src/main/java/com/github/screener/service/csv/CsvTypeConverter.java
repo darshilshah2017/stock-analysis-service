@@ -66,4 +66,24 @@ public class CsvTypeConverter {
         }
     }
 
+    /**
+     * Converts CSV string to Long.
+     * Returns 0L for null/empty/dash values; throws for any other malformed value.
+     *
+     * @param value the CSV value
+     * @return Long or 0L if null/empty/dash
+     * @throws NumberFormatException if value is present but not a valid number
+     */
+    public static Long toLong(String value) {
+        if (isNullOrEmptyOrDash(value)) {
+            return 0L;
+        }
+        try {
+            return Long.valueOf(value.trim());
+        } catch (NumberFormatException e) {
+            logger.warn("Failed to parse Long from value: {}", value);
+            throw e;
+        }
+    }
+
 }

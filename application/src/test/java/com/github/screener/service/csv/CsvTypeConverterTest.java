@@ -85,6 +85,33 @@ class CsvTypeConverterTest {
     }
 
     @ParameterizedTest
+    @CsvSource({
+            "9348123, 9348123",
+            "' 254821 ', 254821",
+            "0, 0"
+    })
+    void shouldConvertValidNumberStringToLong(String input, long expected) {
+        assertEquals(expected, CsvTypeConverter.toLong(input));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "-", "   "})
+    void shouldConvertMissingValueTokenToLongZero(String input) {
+        assertEquals(0L, CsvTypeConverter.toLong(input));
+    }
+
+    @Test
+    void shouldConvertNullToLongZero() {
+        assertEquals(0L, CsvTypeConverter.toLong(null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"xyz", "12.5"})
+    void shouldThrowForMalformedLongValue(String input) {
+        assertThrows(NumberFormatException.class, () -> CsvTypeConverter.toLong(input));
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"  45.67  ", "  100  ", " -50.25 "})
     void shouldTrimWhitespaceBeforeConversionToDouble(String input) {
         Double result = CsvTypeConverter.toDouble(input);

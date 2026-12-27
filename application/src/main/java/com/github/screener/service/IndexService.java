@@ -59,11 +59,10 @@ public class IndexService {
         this.marketIndexRepository = marketIndexRepository;
         this.csvHeaderValidator = new CsvHeaderValidator(EXPECTED_HEADERS);
 
-        var dir = getClass().getClassLoader().getResource(folderPath);
-        if (dir == null) {
-            throw new IllegalStateException("Index folder not found at path: " + folderPath);
+        folder = new File(folderPath);
+        if (!folder.isDirectory()) {
+            throw new IllegalStateException("Index folder not found at path: " + folder.getAbsolutePath());
         }
-        folder = new File(dir.getFile());
     }
 
     @Async

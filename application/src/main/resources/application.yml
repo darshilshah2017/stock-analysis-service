@@ -24,4 +24,6 @@ spring:
 stock-analysis:
   config:
     daily-index:
-      folder-path: daily-report/index
+      folder-path: application/src/main/resources/daily-report/index
+    daily-equity:
+      folder-path: application/src/main/resources/daily-report/equity
