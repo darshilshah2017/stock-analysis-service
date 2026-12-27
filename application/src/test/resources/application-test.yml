@@ -1,3 +1,10 @@
 spring:
   liquibase:
     change-log: file:etc/database/changelog.yml
+
+stock-analysis:
+  config:
+    daily-index:
+      folder-path: src/test/resources/daily-report/index
+    daily-equity:
+      folder-path: src/test/resources/daily-report/equity

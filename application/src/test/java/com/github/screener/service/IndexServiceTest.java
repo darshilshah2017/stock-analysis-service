@@ -13,7 +13,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -45,8 +44,7 @@ class IndexServiceTest {
     @BeforeEach
     void setUp(@TempDir File tempDir) {
         testFolder = tempDir;
-        service = new IndexService("daily-report/index", dailyIndexDataRepository, marketIndexRepository);
-        ReflectionTestUtils.setField(service, "folder", testFolder);
+        service = new IndexService(tempDir.getAbsolutePath(), dailyIndexDataRepository, marketIndexRepository);
     }
 
     private record TestProjection(Integer indexId, String indexName, BigDecimal startClose,
@@ -387,8 +385,8 @@ class IndexServiceTest {
     }
 
     @Test
-    void shouldThrowWhenFolderPathDoesNotExistOnClasspath() {
-        assertThatThrownBy(() -> new IndexService("no-such-folder/on-classpath",
+    void shouldThrowWhenFolderDoesNotExist() {
+        assertThatThrownBy(() -> new IndexService("no-such-folder",
                 dailyIndexDataRepository, marketIndexRepository))
                 .isInstanceOf(IllegalStateException.class);
     }
