@@ -4,7 +4,6 @@ import com.github.screener.entity.DailyEquityData;
 import com.github.screener.integration.testcontainers.postgres.PostgresTestContainerContextCustomizerFactory.PostgresTestContainer;
 import com.github.screener.repository.DailyEquityDataRepository;
 import com.github.screener.service.EquityService;
-import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -12,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -21,10 +19,12 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.UnaryOperator;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,8 +47,6 @@ class EquityImportITest {
     private EquityService equityService;
     @Autowired
     private DailyEquityDataRepository dailyEquityDataRepository;
-    @Autowired
-    private ThreadPoolTaskExecutor applicationTaskExecutor;
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
@@ -119,12 +117,13 @@ class EquityImportITest {
     }
 
     private void importAndAwaitCompletion() {
-        equityService.importDailyEquityData();
-
-        Awaitility.await()
-                .atMost(Duration.ofSeconds(5))
-                .pollInterval(Duration.ofMillis(50))
-                .until(() -> applicationTaskExecutor.getActiveCount() == 0
-                        && applicationTaskExecutor.getThreadPoolExecutor().getQueue().isEmpty());
+        try {
+            equityService.importDailyEquityData().get(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the daily equity data import", e);
+        } catch (ExecutionException | TimeoutException e) {
+            throw new IllegalStateException("Daily equity data import did not complete successfully", e);
+        }
     }
 }

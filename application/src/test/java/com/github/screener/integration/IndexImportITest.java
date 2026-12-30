@@ -5,13 +5,11 @@ import com.github.screener.integration.testcontainers.postgres.PostgresTestConta
 import com.github.screener.repository.DailyIndexDataRepository;
 import com.github.screener.repository.MarketIndexRepository;
 import com.github.screener.service.IndexService;
-import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -19,11 +17,13 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -46,10 +46,6 @@ class IndexImportITest {
     private DailyIndexDataRepository dailyIndexDataRepository;
     @Autowired
     private MarketIndexRepository marketIndexRepository;
-    // Spring Boot's own auto-configured executor (no custom async config needed) - polled below so tests
-    // don't have to guess how long the background import takes.
-    @Autowired
-    private ThreadPoolTaskExecutor applicationTaskExecutor;
 
     @TempDir
     private File csvFolder;
@@ -60,18 +56,15 @@ class IndexImportITest {
         ReflectionTestUtils.setField(indexService, "folder", csvFolder);
     }
 
-    /**
-     * importDailyIndexData() is {@code @Async}, so it returns before the import actually runs.
-     * Wait for the executor to go idle rather than asserting immediately or sleeping a guess.
-     */
     private void importAndAwaitCompletion() {
-        indexService.importDailyIndexData();
-
-        Awaitility.await()
-                .atMost(Duration.ofSeconds(5))
-                .pollInterval(Duration.ofMillis(50))
-                .until(() -> applicationTaskExecutor.getActiveCount() == 0
-                        && applicationTaskExecutor.getThreadPoolExecutor().getQueue().isEmpty());
+        try {
+            indexService.importDailyIndexData().get(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the daily index data import", e);
+        } catch (ExecutionException | TimeoutException e) {
+            throw new IllegalStateException("Daily index data import did not complete successfully", e);
+        }
     }
 
     @Test

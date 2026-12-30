@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -169,9 +170,10 @@ class EquityServiceTest {
 
     @Test
     void shouldNotSaveWhenFolderHasNoCsvFiles() {
-        service.importDailyEquityData();
+        CompletableFuture<Void> result = service.importDailyEquityData();
 
         verify(dailyEquityDataRepository, never()).saveAll(anyList());
+        assertThat(result).as("import future").isCompletedWithValue(null);
     }
 
     @Test
@@ -182,9 +184,10 @@ class EquityServiceTest {
                 .thenThrow(new RuntimeException("DB down"))
                 .thenReturn(List.of());
 
-        service.importDailyEquityData();
+        CompletableFuture<Void> result = service.importDailyEquityData();
 
         verify(dailyEquityDataRepository, times(2)).saveAll(anyList());
+        assertThat(result).as("import future after a per-file failure").isCompletedWithValue(null);
     }
 
     @Test

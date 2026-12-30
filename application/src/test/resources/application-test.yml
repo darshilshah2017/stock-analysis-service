@@ -8,3 +8,6 @@ stock-analysis:
       folder-path: src/test/resources/daily-report/index
     daily-equity:
       folder-path: src/test/resources/daily-report/equity
+    index-constituents:
+      folder-path: src/test/resources/reference/index-constituents
+      file-index-names: "{niftyfinance: 'Nifty Financial Services', niftyhealthcare: 'Nifty Healthcare Index'}"

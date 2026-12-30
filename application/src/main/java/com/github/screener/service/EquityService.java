@@ -21,6 +21,7 @@ import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 public class EquityService {
@@ -67,8 +68,21 @@ public class EquityService {
         }
     }
 
+    // Returns a future so callers can wait for completion. Spring puts an exception escaping a
+    // CompletableFuture-returning @Async method into the future rather than the uncaught-exception
+    // handler, and the controller discards it, so failures are logged here.
     @Async
-    public void importDailyEquityData() {
+    public CompletableFuture<Void> importDailyEquityData() {
+        try {
+            importFiles();
+            return CompletableFuture.completedFuture(null);
+        } catch (RuntimeException e) {
+            logger.error("Daily equity data import failed for folder: {}", folder.getAbsolutePath(), e);
+            return CompletableFuture.failedFuture(e);
+        }
+    }
+
+    private void importFiles() {
         File[] csvFiles = folder.listFiles((_, name) -> name.endsWith(".csv"));
         if (csvFiles == null || csvFiles.length == 0) {
             logger.warn("No CSV files found in folder: {}", folder.getAbsolutePath());

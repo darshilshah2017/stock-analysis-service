@@ -2,6 +2,7 @@ package com.github.screener.controller;
 
 import com.github.screener.dto.IndexPerformance;
 import com.github.screener.service.BenchmarkDataNotFoundException;
+import com.github.screener.service.IndexConstituentService;
 import com.github.screener.service.IndexService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,8 @@ class IndexControllerTest {
 
     @Mock
     private IndexService indexService;
+    @Mock
+    private IndexConstituentService indexConstituentService;
 
     @InjectMocks
     private IndexControllerImpl underTest;
@@ -35,6 +38,15 @@ class IndexControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(underTest)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+    }
+
+    @Test
+    void shouldReturnAcceptedAndCallConstituentImportOnce() throws Exception {
+        mockMvc.perform(post("/api/indexes/constituents/import"))
+                .andExpect(status().isAccepted());
+
+        verify(indexConstituentService).importIndexConstituents();
+        verifyNoInteractions(indexService);
     }
 
     @Test

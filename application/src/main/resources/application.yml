@@ -27,3 +27,6 @@ stock-analysis:
       folder-path: application/src/main/resources/daily-report/index
     daily-equity:
       folder-path: application/src/main/resources/daily-report/equity
+    index-constituents:
+      folder-path: application/src/main/resources/index-constituents
+      file-index-names: "{niftyfinance: 'Nifty Financial Services', niftyhealthcare: 'Nifty Healthcare Index'}"
