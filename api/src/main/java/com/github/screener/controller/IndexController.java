@@ -20,6 +20,10 @@ public interface IndexController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     void importIndexData();
 
+    @PostMapping("/constituents/import")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void importIndexConstituents();
+
     @GetMapping("/outperformers")
     List<IndexPerformance> getOutperformingIndexes(
             @RequestParam(value = "benchmark", defaultValue = "Nifty 50") @NotBlank String benchmark,

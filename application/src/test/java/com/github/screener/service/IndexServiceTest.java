@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -101,16 +102,36 @@ class IndexServiceTest {
                 .doReturn(List.of())
                 .when(dailyIndexDataRepository).saveAll(anyList());
 
-        service.importDailyIndexData();
+        CompletableFuture<Void> result = service.importDailyIndexData();
 
         verify(dailyIndexDataRepository, times(2)).saveAll(anyList());
+        assertThat(result).as("import future after a per-file failure").isCompletedWithValue(null);
     }
 
     @Test
     void shouldNotFailWhenNoFilesFound() {
-        service.importDailyIndexData();
+        CompletableFuture<Void> result = service.importDailyIndexData();
 
         verify(dailyIndexDataRepository, never()).saveAll(anyList());
+        assertThat(result).as("import future").isCompletedWithValue(null);
+    }
+
+    @Test
+    void shouldReturnFailedFutureWhenFolderCannotBeRead() {
+        IllegalStateException failure = new IllegalStateException("folder unavailable");
+        IndexService failingService = new IndexService(testFolder.getAbsolutePath(), dailyIndexDataRepository,
+                marketIndexRepository) {
+            @Override
+            protected File getFolder() {
+                throw failure;
+            }
+        };
+
+        CompletableFuture<Void> result = failingService.importDailyIndexData();
+
+        assertThat(result).as("import future").isCompletedExceptionally();
+        assertThatThrownBy(result::join).hasCause(failure);
+        verifyNoInteractions(dailyIndexDataRepository, marketIndexRepository);
     }
 
     @ParameterizedTest

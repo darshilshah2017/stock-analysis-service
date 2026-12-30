@@ -65,3 +65,14 @@ databaseChangeLog:
             path: SAS-9A.sql
             relativeToChangelogFile: true
             splitStatements: false
+  - changeSet:
+      id: 7
+      author: darshilshah2017
+      comment: "Add effective-dated 'stock_analysis.index_constituent' membership table"
+      changes:
+        - tagDatabase:
+            tag: SAS-11A
+        - sqlFile:
+            path: SAS-11A.sql
+            relativeToChangelogFile: true
+            splitStatements: true

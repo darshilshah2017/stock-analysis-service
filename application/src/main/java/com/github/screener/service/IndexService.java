@@ -23,6 +23,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 public class IndexService {
@@ -65,21 +66,17 @@ public class IndexService {
         }
     }
 
+    // Returns a future so callers can wait for completion. Spring puts an exception escaping a
+    // CompletableFuture-returning @Async method into the future rather than the uncaught-exception
+    // handler, and the controller discards it, so failures are logged here.
     @Async
-    public void importDailyIndexData() {
-        File csvFolder = getFolder();
-        File[] csvFiles = csvFolder.listFiles((_, name) -> name.endsWith(".csv"));
-        if (csvFiles == null || csvFiles.length == 0) {
-            logger.warn("No CSV files found in folder: {}", csvFolder.getAbsolutePath());
-            return;
-        }
-
-        for (File csvFile : csvFiles) {
-            try {
-                importFile(csvFile);
-            } catch (Exception e) {
-                logger.error("Error importing file: {}", csvFile.getName(), e);
-            }
+    public CompletableFuture<Void> importDailyIndexData() {
+        try {
+            importFiles();
+            return CompletableFuture.completedFuture(null);
+        } catch (RuntimeException e) {
+            logger.error("Daily index data import failed for folder: {}", folder.getAbsolutePath(), e);
+            return CompletableFuture.failedFuture(e);
         }
     }
 
@@ -102,6 +99,23 @@ public class IndexService {
                 .filter(r -> r.returnPercentage() >= benchmark.returnPercentage())
                 .sorted(Comparator.comparingDouble(IndexPerformance::returnPercentage).reversed())
                 .toList();
+    }
+
+    private void importFiles() {
+        File csvFolder = getFolder();
+        File[] csvFiles = csvFolder.listFiles((_, name) -> name.endsWith(".csv"));
+        if (csvFiles == null || csvFiles.length == 0) {
+            logger.warn("No CSV files found in folder: {}", csvFolder.getAbsolutePath());
+            return;
+        }
+
+        for (File csvFile : csvFiles) {
+            try {
+                importFile(csvFile);
+            } catch (Exception e) {
+                logger.error("Error importing file: {}", csvFile.getName(), e);
+            }
+        }
     }
 
     private void importFile(File csvFile) throws IOException {

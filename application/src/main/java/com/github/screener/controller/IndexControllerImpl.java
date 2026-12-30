@@ -1,6 +1,7 @@
 package com.github.screener.controller;
 
 import com.github.screener.dto.IndexPerformance;
+import com.github.screener.service.IndexConstituentService;
 import com.github.screener.service.IndexService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,9 +20,11 @@ public class IndexControllerImpl implements IndexController {
     private static final Logger logger = LoggerFactory.getLogger(IndexControllerImpl.class);
 
     private final IndexService indexService;
+    private final IndexConstituentService indexConstituentService;
 
-    public IndexControllerImpl(IndexService indexService) {
+    public IndexControllerImpl(IndexService indexService, IndexConstituentService indexConstituentService) {
         this.indexService = indexService;
+        this.indexConstituentService = indexConstituentService;
     }
 
     @Override
@@ -30,6 +33,15 @@ public class IndexControllerImpl implements IndexController {
         logger.info("Received request to import daily index data");
         indexService.importDailyIndexData();
         logger.info("Processed import daily index data request");
+    }
+
+    @Override
+    @Operation(summary = "Import index constituents",
+            description = "Syncs effective-dated index membership from NSE ind_<index>list.csv files in the configured constituents folder")
+    public void importIndexConstituents() {
+        logger.info("Received request to import index constituents");
+        indexConstituentService.importIndexConstituents();
+        logger.info("Processed import index constituents request");
     }
 
     @Override
